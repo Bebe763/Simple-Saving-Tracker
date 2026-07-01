@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Savings Tracker</title>
+<meta name="theme-color" content="#12172B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12172B;
+    --surface:#1B2140;
+    --surface-2:#232A4E;
+    --amber:#E8A33D;
+    --signal-green:#6BA588;
+    --signal-red:#D97066;
+    --text:#F2EFE9;
+    --text-dim:#9198B8;
+    --line:#333B63;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px);
+    min-height:100vh;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0 0 20px;
+    letter-spacing:-0.01em;
+  }
+
+  .goal-card{
+    background:linear-gradient(135deg,var(--surface),var(--surface-2));
+    border-radius:14px;
+    padding:18px 20px;
+    margin-bottom:12px;
+    cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+    border:1px solid transparent;
+  }
+  .goal-card:active{transform:scale(0.98);}
+  .goal-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+  .goal-name-row{display:flex;align-items:center;gap:10px;}
+  .goal-icon{font-size:24px;}
+  .goal-name{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;}
+  .goal-pct{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--amber);}
+
+  .bar-track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:8px;}
+  .bar-fill{height:100%;background:var(--amber);border-radius:4px;transition:width 0.5s ease;}
+  .bar-fill.done{background:var(--signal-green);}
+
+  .goal-nums{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);}
+  .goal-nums b{color:var(--text);}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:13px;}
+  .empty-state .big{font-size:40px;margin-bottom:12px;}
+
+  .new-goal-btn{
+    width:100%;
+    background:var(--surface);
+    border:1.5px dashed var(--line);
+    border-radius:14px;
+    padding:16px;
+    color:var(--text-dim);
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:4px;
+  }
+  .new-goal-btn:active{border-color:var(--amber);color:var(--amber);}
+
+  .back-btn{
+    background:none;border:none;color:var(--text-dim);
+    font-family:'JetBrains Mono',monospace;font-size:12px;
+    cursor:pointer;padding:0 0 16px;
+    display:flex;align-items:center;gap:6px;
+  }
+
+  .detail-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+  .detail-icon{
+    font-size:36px;width:56px;height:56px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface);border-radius:14px;flex-shrink:0;
+  }
+  .detail-title h2{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;margin:0 0 4px;}
+  .detail-title .sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .icon-btn{margin-left:auto;background:none;border:none;color:var(--text-dim);font-size:16px;cursor:pointer;padding:6px;}
+
+  .ticket{
+    background:linear-gradient(135deg,var(--surface),var(--surface-2));
+    border-radius:16px;padding:22px;
+    box-shadow:0 20px 40px -20px rgba(0,0,0,0.6);
+    margin-bottom:16px;
+  }
+  .big-pct{font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700;line-height:1;margin-bottom:4px;}
+  .big-pct.done{color:var(--signal-green);}
+  .big-sub{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);margin-bottom:16px;}
+
+  .track-outer{height:36px;position:relative;margin-bottom:14px;}
+  .track-outer .rail{position:absolute;top:16px;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 8px, transparent 8px 14px);border-radius:2px;}
+  .track-outer .rail-fill{position:absolute;top:16px;left:0;height:4px;background:var(--amber);border-radius:2px;transition:width 0.6s ease;}
+  .track-outer .rail-fill.done{background:var(--signal-green);}
+  .track-outer .marker{position:absolute;top:2px;transform:translateX(-50%);font-size:20px;transition:left 0.6s ease;}
+
+  .stats-row{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);}
+  .stats-row b{color:var(--amber);font-size:13px;}
+
+  .suggest-card{
+    background:linear-gradient(135deg, rgba(107,165,136,0.14), rgba(107,165,136,0.04));
+    border:1px solid rgba(107,165,136,0.3);
+    border-radius:14px;padding:16px 20px;margin-bottom:16px;text-align:center;
+  }
+  .suggest-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--signal-green);margin-bottom:6px;}
+  .suggest-amount{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;}
+  .suggest-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-top:4px;}
+
+  .card{background:var(--surface);border-radius:14px;padding:18px 20px;margin-bottom:16px;}
+  .card h3{font-family:'Space Grotesk',sans-serif;font-size:15px;margin:0 0 12px;font-weight:600;}
+  .field-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;display:block;}
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  input, select{
+    width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;
+    padding:11px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:16px;outline:none;
+  }
+  input:focus, select:focus{border-color:var(--amber);}
+  input[type="date"]{font-family:'JetBrains Mono',monospace;font-size:14px;}
+
+  .form-row{display:flex;gap:8px;}
+  .form-row input{flex:1;}
+  .form-row input[type="number"]{max-width:120px;font-family:'JetBrains Mono',monospace;}
+
+  .btn{
+    background:var(--amber);color:#1B1500;border:none;border-radius:8px;
+    padding:11px 18px;font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:14px;cursor:pointer;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn.full{width:100%;}
+  .btn.secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--line);}
+
+  .icon-picker{display:flex;flex-wrap:wrap;gap:8px;}
+  .icon-opt{
+    width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;
+    font-size:20px;cursor:pointer;
+  }
+  .icon-opt.selected{border-color:var(--amber);background:rgba(232,163,61,0.12);}
+
+  .log-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);}
+  .log-item:last-child{border-bottom:none;}
+  .log-left{display:flex;flex-direction:column;gap:2px;}
+  .log-note{font-size:14px;}
+  .log-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .log-right{display:flex;align-items:center;gap:12px;}
+  .log-amount{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--signal-green);font-weight:500;}
+  .log-del{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:15px;line-height:1;padding:4px;}
+  .empty-log{text-align:center;color:var(--text-dim);font-size:13px;padding:16px 0;font-family:'JetBrains Mono',monospace;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:10;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border-radius:20px 20px 0 0;padding:24px 20px calc(env(safe-area-inset-bottom) + 24px);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;}
+  @media (min-width:600px){.modal-overlay{align-items:center;} .modal{border-radius:16px;max-height:80vh;}}
+  .modal h3{font-family:'Space Grotesk',sans-serif;font-size:18px;margin:0 0 18px;}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;}
+  .modal-actions .btn{flex:1;}
+
+  @media (prefers-reduced-motion: reduce){ .rail-fill, .marker, .bar-fill{transition:none;} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">New goal</h3>
+    <div class="field">
+      <span class="field-label">Icon</span>
+      <div class="icon-picker" id="iconPicker"></div>
+    </div>
+    <div class="field">
+      <span class="field-label">What are you saving for?</span>
+      <input type="text" id="modalName" placeholder="e.g. Trip to Surabaya, RG Force Impulse">
+    </div>
+    <div class="field">
+      <span class="field-label">Target amount (Rp)</span>
+      <input type="number" id="modalGoal" placeholder="0" step="10000">
+    </div>
+    <div class="field">
+      <span class="field-label">Target date (optional)</span>
+      <input type="date" id="modalDate">
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="modalCancel">Cancel</button>
+      <button class="btn" id="modalSave">Save goal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'multi-goal-savings-v1';
+let state = { goals: [] };
+let currentGoalId = null;
+let editingGoalId = null;
+const ICONS = ['🎯','✈️','🤖','🏠','💻','🎮','👟','📷','💍','🎓','🚗','🐟','🌸','🎧','🖥️','💰'];
+let selectedIcon = ICONS[0];
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) state = JSON.parse(raw);
+  }catch(e){ /* fresh start */ }
+  renderApp();
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ console.error('Save failed', e); }
+}
+function formatRp(n){ return 'Rp' + Math.round(n).toLocaleString('id-ID'); }
+function totalSaved(goal){ return goal.entries.reduce((s,e)=>s+e.amount,0); }
+
+function renderApp(){
+  const app = document.getElementById('app');
+  if(currentGoalId){ renderDetail(app); } else { renderHome(app); }
+}
+
+function renderHome(app){
+  let html = `<div class="eyebrow">Savings Tracker</div><h1>Your goals</h1>`;
+  if(state.goals.length === 0){
+    html += `<div class="empty-state"><div class="big">🪙</div>no goals yet — start saving toward something</div>`;
+  } else {
+    state.goals.forEach(goal=>{
+      const total = totalSaved(goal);
+      const pct = Math.min(100, (total/(goal.target||1))*100);
+      const done = pct >= 100;
+      html += `
+        <div class="goal-card" data-id="${goal.id}">
+          <div class="goal-top">
+            <div class="goal-name-row"><span class="goal-icon">${goal.icon}</span><span class="goal-name">${goal.name}</span></div>
+            <span class="goal-pct">${Math.round(pct)}%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill ${done?'done':''}" style="width:${pct}%"></div></div>
+          <div class="goal-nums"><span><b>${formatRp(total)}</b> saved</span><span>of ${formatRp(goal.target)}</span></div>
+        </div>`;
+    });
+  }
+  html += `<button class="new-goal-btn" id="newGoalBtn">+ New goal</button>`;
+  app.innerHTML = html;
+  document.querySelectorAll('.goal-card').forEach(card=>{
+    card.addEventListener('click', ()=>{ currentGoalId = card.getAttribute('data-id'); renderApp(); });
+  });
+  document.getElementById('newGoalBtn').addEventListener('click', ()=> openModal(null));
+}
+
+function renderDetail(app){
+  const goal = state.goals.find(g=> g.id === currentGoalId);
+  if(!goal){ currentGoalId = null; renderApp(); return; }
+  const total = totalSaved(goal);
+  const target = goal.target || 1;
+  const pct = Math.min(100, (total/target)*100);
+  const done = pct >= 100;
+  const remaining = Math.max(0, target - total);
+
+  let suggestHtml = '';
+  if(goal.targetDate){
+    const today = new Date(); today.setHours(0,0,0,0);
+    const dt = new Date(goal.targetDate);
+    const weeksLeft = Math.ceil((dt - today) / (1000*60*60*24*7));
+    if(done){ suggestHtml = `<div class="suggest-amount" style="color:var(--signal-green);font-size:18px;">fully funded 🎉</div><div class="suggest-sub">go get it</div>`; }
+    else if(weeksLeft <= 0){ suggestHtml = `<div class="suggest-amount" style="font-size:18px;">${formatRp(remaining)} still needed</div><div class="suggest-sub">target date has passed — update it</div>`; }
+    else { const perWeek = remaining / weeksLeft; suggestHtml = `<div class="suggest-amount">${formatRp(perWeek)}/week</div><div class="suggest-sub">${weeksLeft} week${weeksLeft===1?'':'s'} left · ${formatRp(remaining)} remaining</div>`; }
+  } else {
+    suggestHtml = `<div class="suggest-amount" style="font-size:14px;color:var(--text-dim);">set a target date to see a weekly pace</div>`;
+  }
+
+  let logHtml = '';
+  if(goal.entries.length === 0){ logHtml = `<div class="empty-log">no entries yet</div>`; }
+  else {
+    const sorted = [...goal.entries].sort((a,b)=> b.ts - a.ts);
+    sorted.forEach(entry=>{
+      const d = new Date(entry.ts);
+      const dateStr = d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+      logHtml += `
+        <div class="log-item">
+          <div class="log-left"><span class="log-note">${entry.note || 'Savings'}</span><span class="log-date">${dateStr}</span></div>
+          <div class="log-right"><span class="log-amount">+${formatRp(entry.amount)}</span><button class="log-del" data-entry-id="${entry.id}">✕</button></div>
+        </div>`;
+    });
+  }
+
+  app.innerHTML = `
+    <button class="back-btn" id="backBtn">← all goals</button>
+    <div class="detail-header">
+      <div class="detail-icon">${goal.icon}</div>
+      <div class="detail-title">
+        <h2>${goal.name}</h2>
+        <div class="sub">${goal.targetDate ? 'target: ' + new Date(goal.targetDate).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : 'no target date set'}</div>
+      </div>
+      <button class="icon-btn" id="editGoalBtn">✎</button>
+      <button class="icon-btn" id="deleteGoalBtn">✕</button>
+    </div>
+    <div class="ticket">
+      <div class="big-pct ${done?'done':''}">${Math.round(pct)}%</div>
+      <div class="big-sub">${formatRp(total)} of ${formatRp(target)}</div>
+      <div class="track-outer">
+        <div class="rail"></div>
+        <div class="rail-fill ${done?'done':''}" style="width:${pct}%"></div>
+        <div class="marker" style="left:${pct}%">${goal.icon}</div>
+      </div>
+      <div class="stats-row"><span>SAVED <b>${formatRp(total)}</b></span><span>NEEDED <b>${formatRp(remaining)}</b></span></div>
+    </div>
+    <div class="suggest-card"><div class="suggest-label">SUGGESTED PACE</div>${suggestHtml}</div>
+    <div class="card">
+      <h3>Add a contribution</h3>
+      <div class="form-row">
+        <input type="text" id="entryNote" placeholder="e.g. weekly savings">
+        <input type="number" id="entryAmount" placeholder="Rp">
+        <button class="btn" id="addEntryBtn">Add</button>
+      </div>
+    </div>
+    <div class="card"><h3>History</h3><div id="logList">${logHtml}</div></div>
+  `;
+
+  document.getElementById('backBtn').addEventListener('click', ()=>{ currentGoalId = null; renderApp(); });
+  document.getElementById('editGoalBtn').addEventListener('click', ()=> openModal(goal));
+  document.getElementById('deleteGoalBtn').addEventListener('click', ()=>{
+    if(confirm('Delete "' + goal.name + '" and all its history?')){
+      state.goals = state.goals.filter(g=> g.id !== goal.id);
+      currentGoalId = null;
+      save(); renderApp();
+    }
+  });
+  document.getElementById('addEntryBtn').addEventListener('click', ()=>{
+    const noteEl = document.getElementById('entryNote');
+    const amountEl = document.getElementById('entryAmount');
+    const amount = parseFloat(amountEl.value);
+    if(!amount || amount <= 0) return;
+    goal.entries.push({ id: Date.now(), note: noteEl.value.trim(), amount, ts: Date.now() });
+    save(); renderApp();
+  });
+  document.getElementById('entryAmount').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') document.getElementById('addEntryBtn').click(); });
+  document.querySelectorAll('.log-del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-entry-id');
+      goal.entries = goal.entries.filter(e=> String(e.id) !== id);
+      save(); renderApp();
+    });
+  });
+}
+
+function openModal(goal){
+  editingGoalId = goal ? goal.id : null;
+  document.getElementById('modalTitle').textContent = goal ? 'Edit goal' : 'New goal';
+  document.getElementById('modalName').value = goal ? goal.name : '';
+  document.getElementById('modalGoal').value = goal ? goal.target : '';
+  document.getElementById('modalDate').value = goal ? (goal.targetDate || '') : '';
+  selectedIcon = goal ? goal.icon : ICONS[0];
+  renderIconPicker();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('open'); }
+function renderIconPicker(){
+  const picker = document.getElementById('iconPicker');
+  picker.innerHTML = '';
+  ICONS.forEach(icon=>{
+    const div = document.createElement('div');
+    div.className = 'icon-opt' + (icon === selectedIcon ? ' selected' : '');
+    div.textContent = icon;
+    div.addEventListener('click', ()=>{ selectedIcon = icon; renderIconPicker(); });
+    picker.appendChild(div);
+  });
+}
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', (e)=>{ if(e.target.id === 'modalOverlay') closeModal(); });
+document.getElementById('modalSave').addEventListener('click', ()=>{
+  const name = document.getElementById('modalName').value.trim();
+  const target = parseFloat(document.getElementById('modalGoal').value);
+  const targetDate = document.getElementById('modalDate').value || null;
+  if(!name || !target || target <= 0){ alert('Please enter a name and a target amount above 0.'); return; }
+  if(editingGoalId){
+    const g = state.goals.find(g=> g.id === editingGoalId);
+    g.name = name; g.target = target; g.targetDate = targetDate; g.icon = selectedIcon;
+  } else {
+    state.goals.push({ id: 'g' + Date.now(), name, target, targetDate, icon: selectedIcon, entries: [] });
+  }
+  save(); closeModal(); renderApp();
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+load();
+</script>
+</body>
+</html>
